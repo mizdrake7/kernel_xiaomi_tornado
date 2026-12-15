@@ -154,25 +154,28 @@ struct gpufreq_core_mask_info g_core_mask_table[] = {
  * Temperature Compensation Setting
  **************************************************/
 #define GPU_MAX_SIGNOFF_VOLT            (90000)
+#define GPU_OC_MAX_SIGNOFF_VOLT         (96875)         /* 925 mV OC + 43.75 mV cold comp */
 #define TEMPERATURE_DEFAULT             (-274)          /* 'C */
 #define TEMPER_COMP_DEFAULT_VOLT        (0)
 #define TEMPER_COMP_10_25_VOLT          (2500)          /* mV * 100 */
 #define TEMPER_COMP_10_VOLT             (4375)          /* mV * 100 */
 
 /**************************************************
- * MT6835_23P (SegmentID 2) Overclock Setting
+ * MT6835 Overclock Setting (23E+ -> 1100 MHz, 24E/24E+/24E++ -> 1156 MHz)
  **************************************************/
 /*
- * SegmentID 2 (MT6835_23P / 23E+) shares silicon with higher-bin MT6835T
- * (24E/24E+/24E++) and natively includes the 45-entry signed OPP table up to 1100 MHz.
- * Unlock upbound index 2 (1072 MHz) strictly for MT6835_23P_SEGMENT with a
- * TSMC 6nm MCL50 AVS floor + extra bin margin (+18.75 mV) while capping the
- * working table at MediaTek's 1072 MHz signoff voltage (887.5 mV) so marginal
- * bins and cold-temperature compensation can scale safely up to 900 mV.
+ * MT6835_23P_SEGMENT (SegmentID 2, stock 962 MHz) is promoted to signed[4]
+ * (1100 MHz, MediaTek's PTPOD20 fused signoff OPP) guarded by the TSMC 6nm
+ * MCL50 AVS floor + 18.75 mV margin up to 900 mV.
+ * MT6835_24_SEGMENT / 24P / 24PP (tornado Dimensity 6300 bins) unlock up to
+ * signed[0] (1156 MHz @ 925.00 mV, +6.25 mV per 14 MHz step above 1100 MHz),
+ * staying within safe TSMC N6 voltage/PLL bounds without AVS efuse mismatch.
  */
-#define MT6835M_OC_UPBOUND              (2)             /* signed[2] = 1072000 KHz */
+#define MT6835M_OC_UPBOUND              (4)             /* signed[4] = 1100000 KHz */
+#define MT6835T_OC_UPBOUND              (0)             /* signed[0] = 1156000 KHz */
 #define MT6835M_OC_BASE_FREQ            (962000)        /* KHz (stock SegmentID 2 max) */
-#define MT6835M_OC_MAX_VOLT             (88750)         /* mV x 100 (1072 MHz signoff cap) */
+#define MT6835_STOCK_MAX_FREQ           (1100000)       /* KHz (PTPOD20 signoff max) */
+#define MT6835M_OC_MAX_VOLT             (90000)         /* mV x 100 (1100 MHz signoff cap) */
 #define MT6835M_OC_MAX_VSRAM            (90000)         /* mV x 100 (900.00 mV cap) */
 #define MT6835M_OC_NOM_1100_VOLT        (76250)         /* mV x 100 (MT6835T MCL50) */
 #define MT6835M_OC_NOM_700_VOLT         (60000)         /* mV x 100 (MT6835T MCL50) */
@@ -282,9 +285,9 @@ struct gpufreq_status {
 /**************************************************
  * GPU Platform OPP Table Definition
  **************************************************/
-#define GPU_SIGNED_OPP_0				(0)
-#define GPU_SIGNED_OPP_1				(32)
-#define GPU_SIGNED_OPP_2				(44)
+#define GPU_SIGNED_OPP_0				(4)
+#define GPU_SIGNED_OPP_1				(36)
+#define GPU_SIGNED_OPP_2				(48)
 #define NUM_GPU_SIGNED_IDX				ARRAY_SIZE(g_gpu_signed_idx)
 #define NUM_GPU_SIGNED_OPP				ARRAY_SIZE(g_gpu_default_opp_table)
 static const int g_gpu_signed_idx[] = {
@@ -294,7 +297,11 @@ static const int g_gpu_signed_idx[] = {
 };
 
 static struct gpufreq_opp_info g_gpu_default_opp_table[] = {
-	GPUOP(1100000, 90000, 90000, POSDIV_POWER_2, 0, 0), /*  0 sign off */
+	GPUOP(1156000, 92500, 92500, POSDIV_POWER_2, 0, 0), /*  0 OC */
+	GPUOP(1142000, 91875, 91875, POSDIV_POWER_2, 0, 0), /*  1 OC */
+	GPUOP(1128000, 91250, 91250, POSDIV_POWER_2, 0, 0), /*  2 OC */
+	GPUOP(1114000, 90625, 90625, POSDIV_POWER_2, 0, 0), /*  3 OC */
+	GPUOP(1100000, 90000, 90000, POSDIV_POWER_2, 0, 0), /*  4 sign off */
 	GPUOP(1086000, 89375, 89375, POSDIV_POWER_2, 0, 0), /*  1 */
 	GPUOP(1072000, 88750, 88750, POSDIV_POWER_2, 0, 0), /*  2 */
 	GPUOP(1058000, 88125, 88125, POSDIV_POWER_2, 0, 0), /*  3 */

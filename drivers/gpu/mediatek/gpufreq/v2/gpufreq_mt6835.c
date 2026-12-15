@@ -778,9 +778,13 @@ int __gpufreq_generic_commit_gpu(int target_oppidx, enum gpufreq_dvfs_state key)
 	/* temperature compensation check */
 	target_volt = (int)target_volt + g_temper_comp_nf_vgpu;
 
-	/* clamp to signoff (allow cold-temp compensation up to 900 mV) */
-	if (target_volt > GPU_MAX_SIGNOFF_VOLT)
+	/* clamp to signoff (allow OC OPPs > 1100 MHz up to GPU_OC_MAX_SIGNOFF_VOLT) */
+	if (target_freq > MT6835_STOCK_MAX_FREQ) {
+		if (target_volt > GPU_OC_MAX_SIGNOFF_VOLT)
+			target_volt = GPU_OC_MAX_SIGNOFF_VOLT;
+	} else if (target_volt > GPU_MAX_SIGNOFF_VOLT) {
 		target_volt = GPU_MAX_SIGNOFF_VOLT;
+	}
 
 	target_vsram = __gpufreq_get_vsram_by_vgpu(target_volt);
 
@@ -3637,21 +3641,17 @@ static void __gpufreq_init_opp_table(void)
 	segment_id = g_gpu.segment_id;
 	/* 23E GPU FREQ: 570MHz */
 	if (segment_id == MT6835_23_SEGMENT)
-		g_gpu.segment_upbound = 37;
-	/* 23E+ GPU FREQ: promote SegmentID 2 from 962MHz to 1072MHz */
+		g_gpu.segment_upbound = 41;
+	/* 23E+ GPU FREQ: promote SegmentID 2 from 962MHz to 1100MHz */
 	else if (segment_id == MT6835_23P_SEGMENT)
 		g_gpu.segment_upbound = MT6835M_OC_UPBOUND;
-	/* 24E GPU FREQ: 1072MHz */
-	else if (segment_id == MT6835_24_SEGMENT)
-		g_gpu.segment_upbound = 2;
-	/* 24E+ GPU FREQ: 1100MHz */
-	else if (segment_id == MT6835_24P_SEGMENT)
-		g_gpu.segment_upbound = 0;
-	/* 24E++ GPU FREQ: 1100MHz */
-	else if (segment_id == MT6835_24PP_SEGMENT)
-		g_gpu.segment_upbound = 0;
+	/* 24E / 24E+ / 24E++ GPU FREQ: unlock safe 1156MHz OC */
+	else if (segment_id == MT6835_24_SEGMENT ||
+		 segment_id == MT6835_24P_SEGMENT ||
+		 segment_id == MT6835_24PP_SEGMENT)
+		g_gpu.segment_upbound = MT6835T_OC_UPBOUND;
 	else
-		g_gpu.segment_upbound = 10;
+		g_gpu.segment_upbound = 14;
 	g_gpu.segment_lowbound = NUM_GPU_SIGNED_OPP - 1;
 	g_gpu.signed_opp_num = NUM_GPU_SIGNED_OPP;
 	g_gpu.max_oppidx = 0;
