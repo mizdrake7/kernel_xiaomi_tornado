@@ -265,7 +265,6 @@ static int charger_cooling_probe(struct platform_device *pdev)
 	charger_cdev->dev = dev;
 	charger_cdev->max_state = CHARGER_STATE_NUM - 1;
 	charger_cdev->throttle = charger_throttle;
-	charger_cdev->pdata = of_device_get_match_data(dev);
 	charger_cdev->type = get_charger_type();
 	charger_cdev->chg_psy = power_supply_get_by_name("mtk-master-charger");
 	if (charger_cdev->chg_psy == NULL || IS_ERR(charger_cdev->chg_psy)) {
@@ -292,12 +291,14 @@ static int charger_cooling_probe(struct platform_device *pdev)
 
 	cdev = thermal_of_cooling_device_register(np, charger_cdev->name,
 		charger_cdev, &charger_cooling_ops);
-	if (IS_ERR(cdev))
-		return -EINVAL;
+	if (IS_ERR(cdev)) {
+		sysfs_remove_group(kernel_kobj, &charger_cooler_attr_group);
+		return PTR_ERR(cdev);
+	}
 	charger_cdev->cdev = cdev;
 
 	platform_set_drvdata(pdev, charger_cdev);
-	dev_info(dev, "register %s done, id=%d\n", charger_cdev->name);
+	dev_info(dev, "register %s done, id=%d\n", charger_cdev->name, cdev->id);
 
 	return 0;
 }
@@ -309,6 +310,7 @@ static int charger_cooling_remove(struct platform_device *pdev)
 	charger_cdev = (struct charger_cooling_device *)platform_get_drvdata(pdev);
 
 	thermal_cooling_device_unregister(charger_cdev->cdev);
+	sysfs_remove_group(kernel_kobj, &charger_cooler_attr_group);
 	platform_set_drvdata(pdev, NULL);
 
 	return 0;
