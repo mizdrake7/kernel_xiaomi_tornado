@@ -43,6 +43,15 @@
 #define ESD_CHECK_PERIOD 2000 /* ms */
 #define esd_timer_to_mtk_crtc(x) container_of(x, struct mtk_drm_crtc, esd_timer)
 
+bool esd_panel_dead;
+EXPORT_SYMBOL(esd_panel_dead);
+
+bool nvt_ts_esd_resume_probe;
+EXPORT_SYMBOL(nvt_ts_esd_resume_probe);
+
+int (*lcd_nvt_ts_esd_resume)(void);
+EXPORT_SYMBOL(lcd_nvt_ts_esd_resume);
+
 static atomic_t panel_dead;
 static DEFINE_MUTEX(pinctrl_lock);
 
@@ -586,7 +595,10 @@ int mtk_drm_esd_testing_process(struct mtk_drm_esd_ctx *esd_ctx, bool need_lock)
 			mi_event.event_type = MI_EVENT_PRI_PANEL_REG_ESD;
 			mi_disp_mievent_int(MI_DISP_PRIMARY, &mi_event);
 #endif
+			esd_panel_dead = true;
 			mtk_drm_esd_recover(crtc);
+			if (nvt_ts_esd_resume_probe && lcd_nvt_ts_esd_resume)
+				(*lcd_nvt_ts_esd_resume)();
 			recovery_flg = 1;
 		} while (++i < ESD_TRY_CNT);
 

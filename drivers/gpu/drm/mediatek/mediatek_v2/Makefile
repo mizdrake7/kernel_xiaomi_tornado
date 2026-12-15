@@ -123,6 +123,7 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/dramc/$(MTK_PLATFORM)	\
              -I$(srctree)/drivers/misc/mediatek/cmdq/mailbox/        \
              -I$(srctree)/drivers/misc/mediatek/iommu/		\
              -I$(srctree)/drivers/misc/mediatek/mtk-interconnect/        \
+             -I$(srctree)/drivers/gpu/drm/mediatek/mediatek_v2 \
              -I$(srctree)/drivers/gpu/drm/mediatek \
              -I$(srctree)/drivers/gpu/drm/mediatek/mml \
              -I$(srctree)/drivers/misc/mediatek/slbc/ \

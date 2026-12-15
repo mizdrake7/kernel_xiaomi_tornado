@@ -162,4 +162,3 @@ x509.genkey
 sphinx_*/
 
 #add mi_disp
-drivers/gpu/drm/mediatek/mediatek_v2/mi_disp/
