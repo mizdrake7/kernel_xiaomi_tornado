@@ -49,6 +49,7 @@
 #define VFF_ORI_ADDR_BITS_NUM    32
 #define VFF_RX_FLOWCTL_THRE_SIZE 0xc00
 #define VFF_RX_TRANS_FINISH_MASK 0x7F  /*bit 0~7*/
+
 /*
  * interrupt trigger level for tx
  * if threshold is n, no polling is required to start tx.
@@ -1199,7 +1200,7 @@ static int mtk_uart_apdma_probe(struct platform_device *pdev)
 	for (i = 0; i < mtkd->dma_requests; i++) {
 		c = devm_kzalloc(mtkd->ddev.dev, sizeof(*c), GFP_KERNEL);
 		if (!c) {
-			rc = -ENODEV;
+			rc = -ENOMEM;
 			goto err_no_dma;
 		}
 
